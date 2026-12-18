@@ -1,11 +1,10 @@
-"use client";
-
 import {
   Card,
   CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 interface ResultStatsCardProps {
   label: string;
@@ -23,22 +22,21 @@ export function ResultStatsCard({
   note,
 }: ResultStatsCardProps) {
   return (
-    <Card>
+    <Card className="h-full">
       <CardHeader className="items-center text-center">
-        <CardDescription className="text-muted-foreground text-sm uppercase tracking-wider">
+        <CardDescription className="text-xs tracking-wider uppercase sm:text-sm">
           {label}
         </CardDescription>
         <CardTitle
-          className={`text-5xl font-black ${valueClassName ?? ""}`.trim()}
+          className={cn(
+            "text-4xl font-black tabular-nums sm:text-5xl",
+            valueClassName,
+          )}
         >
           {value}
-          <span className="text-xl ml-1">{unit}</span>
+          <span className="ml-1 text-base sm:text-xl">{unit}</span>
         </CardTitle>
-        {note && (
-          <CardDescription className="text-muted-foreground text-sm">
-            {note}
-          </CardDescription>
-        )}
+        {note && <CardDescription>{note}</CardDescription>}
       </CardHeader>
     </Card>
   );

@@ -1,18 +1,14 @@
 export type Language = "en" | "pt" | "es";
 
-type TranslationKey =
+export type TranslationKey =
     | "appName"
     | "metaTitle"
     | "metaDescription"
     | "metaKeywords"
     | "heroTitle"
     | "heroSubtitle"
-    | "sectionSettings"
-    | "sectionResult"
     | "estimatedTime"
     | "targetTemp"
-    | "footnoteLine1"
-    | "footnoteLine2"
     | "waitingParams"
     | "chartTitle"
     | "chartIdealBadge"
@@ -23,7 +19,6 @@ type TranslationKey =
     | "chartAlreadyCool"
     | "chartUnreachable"
     | "formDrinkTypeLabel"
-    | "formDrinkTypePlaceholder"
     | "formInitialTempLabel"
     | "formSizeLabel"
     | "formSizePlaceholder"
@@ -31,11 +26,6 @@ type TranslationKey =
     | "formMethodLabel"
     | "formMethodTempNote"
     | "formMethodTempHelp"
-    | "languageSelectLabel"
-    | "languageSelectPlaceholder"
-    | "openMenu"
-    | "closeMenu"
-    | "themeToggleLabel"
     | "githubLabel"
     | "minutesShort"
     | "formulaTitle"
@@ -53,13 +43,25 @@ type TranslationKey =
     | "rateRounded"
     | "formulaAssumptions"
     | "formulaEstimate"
-    | "formulaSource"
-    | "freezerSource"
     | "idealTempsTitle"
     | "freezeAlertTitle"
     | "freezeAlertDescription"
-    | "freezeNeverLabel"
-    | "fridgeMinTimeLabel";
+    | "fridgeMinTimeLabel"
+    | "changeLanguage"
+    | "languageMenuLabel"
+    | "toggleTheme"
+    | "themeMenuLabel"
+    | "themeLight"
+    | "themeDark"
+    | "themeSystem"
+    | "formulaDescriptionT0"
+    | "formulaDescriptionTime"
+    | "freezingPointLabel"
+    | "sourceLabel"
+    | "chartAriaLabel"
+    | "footnote"
+    | "resultTitle"
+    | "settingsTitle";
 
 const translations: Record<Language, Record<TranslationKey, string>> = {
     en: {
@@ -72,12 +74,8 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
         heroTitle: "Don't Freeze Your Beer",
         heroSubtitle:
             "Estimate the time for your drink to reach the ideal temperature using a simplified cooling model.",
-        sectionSettings: "Settings",
-        sectionResult: "Result",
         estimatedTime: "Estimated Time",
         targetTemp: "Target Temperature",
-        footnoteLine1: "* Calculations based on Newton's Law of Cooling.",
-        footnoteLine2: "Results may vary depending on the equipment.",
         waitingParams: "Waiting for parameters to calculate...",
         chartTitle: "Temperature Curve",
         chartIdealBadge: "Ideal: {temp}°C in {time} min",
@@ -89,7 +87,6 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
         chartUnreachable:
             "The model cannot reach the target because it is at or below the surrounding temperature.",
         formDrinkTypeLabel: "Drink Type",
-        formDrinkTypePlaceholder: "Select the drink",
         formInitialTempLabel: "Initial Drink Temperature",
         formSizeLabel: "Container Size",
         formSizePlaceholder: "Select the size",
@@ -97,11 +94,6 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
         formMethodLabel: "Cooling Method",
         formMethodTempNote: "Note:",
         formMethodTempHelp: "Reference temperatures may vary depending on the appliance.",
-        languageSelectLabel: "Select language",
-        languageSelectPlaceholder: "Language",
-        openMenu: "Open menu",
-        closeMenu: "Close menu",
-        themeToggleLabel: "Toggle theme",
         githubLabel: "Open GitHub",
         minutesShort: "min",
         formulaTitle: "How it works",
@@ -113,7 +105,7 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
         rateCalculationTitle: "Cooling constant for the selected settings",
         rateReference: "Reference rate from the SINTEF experiment",
         rateCalibration: "Practical calibration factor",
-        rateDrink: "Drink coefficients (selected / beer)",
+        rateDrink: "Drink factor: volumetric heat capacity (beer / selected)",
         rateMaterial: "Material factors (selected / aluminum)",
         rateVolume: "Volumes (reference / selected)",
         rateExponent: "Volume exponent",
@@ -122,14 +114,26 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
             "The model assumes a constant surrounding temperature and a uniform drink temperature.",
         formulaEstimate:
             "All methods use the same estimated rate with different surrounding temperatures. The rate starts from a test with water and is adjusted to a practical reference without thermometer validation: 30 min for a 350 ml aluminum can cooling from 25°C to 4°C in a freezer. Other estimates are unvalidated extrapolations; times can vary with the drink and equipment.",
-        formulaSource: "Formula source: Newton's law of cooling (OpenStax)",
-        freezerSource: "Freezer experiment: SINTEF (in English)",
         idealTempsTitle: "Ideal Temperatures",
         freezeAlertTitle: "Freezing Alert",
         freezeAlertDescription:
-            "Estimated time to 0°C: {time} min; this is not a safe limit. Check regularly: the drink may freeze before the estimated cooling time.",
-        freezeNeverLabel: "Not expected to freeze",
+            "Estimated time to {temp}°C, 2°C above this drink's approximate freezing point: {time} min. This is not a safe limit: check regularly, as the outer layer freezes first.",
         fridgeMinTimeLabel: "Time to reach {temp}°C",
+        changeLanguage: "Change language",
+        languageMenuLabel: "Language",
+        toggleTheme: "Toggle theme",
+        themeMenuLabel: "Theme",
+        themeLight: "Light",
+        themeDark: "Dark",
+        themeSystem: "System",
+        formulaDescriptionT0: "Initial temperature of the drink",
+        formulaDescriptionTime: "Time elapsed (minutes)",
+        freezingPointLabel: "freezes at ≈ {temp}°C",
+        sourceLabel: "Sources",
+        chartAriaLabel: "Drink temperature over {time} minutes, from {start}°C to {end}°C",
+        footnote: "Estimates based on Newton's law of cooling; results vary with the equipment.",
+        resultTitle: "Result",
+        settingsTitle: "Settings",
     },
     pt: {
         appName: "Don't Freeze My Beer",
@@ -141,12 +145,8 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
         heroTitle: "Não Congele Sua Cerveja",
         heroSubtitle:
             "Estime o tempo para sua bebida chegar à temperatura ideal usando um modelo simplificado de resfriamento.",
-        sectionSettings: "Configurações",
-        sectionResult: "Resultado",
         estimatedTime: "Tempo Estimado",
         targetTemp: "Temperatura Alvo",
-        footnoteLine1: "* Cálculos baseados na Lei do Resfriamento de Newton.",
-        footnoteLine2: "Resultados podem variar conforme o equipamento.",
         waitingParams: "Aguardando parâmetros para calcular...",
         chartTitle: "Curva de Temperatura",
         chartIdealBadge: "Ideal: {temp}°C em {time} min",
@@ -158,7 +158,6 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
         chartUnreachable:
             "O modelo não atinge a temperatura alvo porque ela é igual ou inferior à temperatura do ambiente.",
         formDrinkTypeLabel: "Tipo de Bebida",
-        formDrinkTypePlaceholder: "Selecione a bebida",
         formInitialTempLabel: "Temperatura Inicial da Bebida",
         formSizeLabel: "Tamanho do Recipiente",
         formSizePlaceholder: "Selecione o tamanho",
@@ -166,11 +165,6 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
         formMethodLabel: "Método de Resfriamento",
         formMethodTempNote: "Observação:",
         formMethodTempHelp: "Temperaturas de referência; podem variar conforme o aparelho.",
-        languageSelectLabel: "Selecionar idioma",
-        languageSelectPlaceholder: "Idioma",
-        openMenu: "Abrir menu",
-        closeMenu: "Fechar menu",
-        themeToggleLabel: "Alternar tema",
         githubLabel: "Abrir GitHub",
         minutesShort: "min",
         formulaTitle: "Como funciona",
@@ -183,7 +177,7 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
         rateCalculationTitle: "Constante de resfriamento para as opções selecionadas",
         rateReference: "Taxa de referência do experimento da SINTEF",
         rateCalibration: "Fator de calibração prática",
-        rateDrink: "Coeficientes de bebida (selecionada / cerveja)",
+        rateDrink: "Fator da bebida: capacidade térmica volumétrica (cerveja / selecionada)",
         rateMaterial: "Fatores de material (selecionado / alumínio)",
         rateVolume: "Volumes (referência / selecionado)",
         rateExponent: "Expoente do volume",
@@ -192,14 +186,26 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
             "O modelo supõe temperatura ambiente constante e temperatura uniforme na bebida.",
         formulaEstimate:
             "Todos os métodos usam a mesma taxa estimada, com temperaturas ambientes diferentes. A taxa parte de um teste com água e foi ajustada a uma referência prática, sem medição com termômetro: 30 min para uma lata de alumínio de 350 ml, de 25°C a 4°C no freezer. As demais estimativas são extrapolações não validadas; os tempos podem variar conforme a bebida e o equipamento.",
-        formulaSource: "Fonte da fórmula: Lei do Resfriamento de Newton (OpenStax, em inglês)",
-        freezerSource: "Experimento no freezer: SINTEF (em inglês)",
         idealTempsTitle: "Temperaturas Ideais",
         freezeAlertTitle: "Alerta de Congelamento",
         freezeAlertDescription:
-            "Tempo estimado até 0°C: {time} min; não é um limite seguro. Confira regularmente: a bebida pode congelar antes mesmo do tempo estimado para gelar.",
-        freezeNeverLabel: "Nao deve congelar",
+            "Tempo estimado até {temp}°C, 2°C acima do ponto de congelamento aproximado desta bebida: {time} min. Não é um limite seguro: confira regularmente, pois a camada externa congela primeiro.",
         fridgeMinTimeLabel: "Tempo até {temp}°C",
+        changeLanguage: "Mudar idioma",
+        languageMenuLabel: "Idioma",
+        toggleTheme: "Alternar tema",
+        themeMenuLabel: "Tema",
+        themeLight: "Claro",
+        themeDark: "Escuro",
+        themeSystem: "Sistema",
+        formulaDescriptionT0: "Temperatura inicial da bebida",
+        formulaDescriptionTime: "Tempo decorrido (minutos)",
+        freezingPointLabel: "congela a ≈ {temp}°C",
+        sourceLabel: "Fontes",
+        chartAriaLabel: "Temperatura da bebida em {time} minutos, de {start}°C a {end}°C",
+        footnote: "Estimativas baseadas na Lei do Resfriamento de Newton; os resultados variam conforme o equipamento.",
+        resultTitle: "Resultado",
+        settingsTitle: "Configurações",
     },
     es: {
         appName: "Don't Freeze My Beer",
@@ -211,12 +217,8 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
         heroTitle: "No Congeles Tu Cerveza",
         heroSubtitle:
             "Estima el tiempo para que tu bebida alcance la temperatura ideal usando un modelo simplificado de enfriamiento.",
-        sectionSettings: "Configuración",
-        sectionResult: "Resultado",
         estimatedTime: "Tiempo Estimado",
         targetTemp: "Temperatura Objetivo",
-        footnoteLine1: "* Cálculos basados en la Ley de Enfriamiento de Newton.",
-        footnoteLine2: "Los resultados pueden variar según el equipo.",
         waitingParams: "Esperando parámetros para calcular...",
         chartTitle: "Curva de Temperatura",
         chartIdealBadge: "Ideal: {temp}°C en {time} min",
@@ -228,19 +230,13 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
         chartUnreachable:
             "El modelo no alcanza la temperatura objetivo porque es igual o inferior a la temperatura ambiente.",
         formDrinkTypeLabel: "Tipo de Bebida",
-        formDrinkTypePlaceholder: "Selecciona la bebida",
         formInitialTempLabel: "Temperatura Inicial de la Bebida",
-        formSizeLabel: "Tamano del Recipiente",
-        formSizePlaceholder: "Selecciona el tamano",
+        formSizeLabel: "Tamaño del Recipiente",
+        formSizePlaceholder: "Selecciona el tamaño",
         formMaterialLabel: "Material del Recipiente",
-        formMethodLabel: "Metodo de Enfriamiento",
+        formMethodLabel: "Método de Enfriamiento",
         formMethodTempNote: "Nota:",
         formMethodTempHelp: "Las temperaturas de referencia pueden variar según el equipo.",
-        languageSelectLabel: "Seleccionar idioma",
-        languageSelectPlaceholder: "Idioma",
-        openMenu: "Abrir menú",
-        closeMenu: "Cerrar menú",
-        themeToggleLabel: "Cambiar tema",
         githubLabel: "Abrir GitHub",
         minutesShort: "min",
         formulaTitle: "Cómo funciona",
@@ -253,7 +249,7 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
         rateCalculationTitle: "Constante de enfriamiento para las opciones seleccionadas",
         rateReference: "Tasa de referencia del experimento de SINTEF",
         rateCalibration: "Factor de calibración práctica",
-        rateDrink: "Coeficientes de bebida (seleccionada / cerveza)",
+        rateDrink: "Factor de la bebida: capacidad calorífica volumétrica (cerveza / seleccionada)",
         rateMaterial: "Factores de material (seleccionado / aluminio)",
         rateVolume: "Volúmenes (referencia / seleccionado)",
         rateExponent: "Exponente del volumen",
@@ -262,18 +258,41 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
             "El modelo supone una temperatura ambiente constante y una temperatura uniforme en la bebida.",
         formulaEstimate:
             "Todos los métodos usan la misma tasa estimada con distintas temperaturas ambiente. La tasa parte de una prueba con agua y se ajusta a una referencia práctica sin medición con termómetro: 30 min para una lata de aluminio de 350 ml, de 25°C a 4°C en el congelador. Las demás estimaciones son extrapolaciones no validadas; los tiempos pueden variar según la bebida y el equipo.",
-        formulaSource: "Fuente de la fórmula: ley de enfriamiento de Newton (OpenStax, en inglés)",
-        freezerSource: "Experimento en congelador: SINTEF (en inglés)",
         idealTempsTitle: "Temperaturas Ideales",
-        freezeAlertTitle: "Alerta de Congelacion",
+        freezeAlertTitle: "Alerta de Congelación",
         freezeAlertDescription:
-            "Tiempo estimado hasta 0°C: {time} min; no es un límite seguro. Compruébala con frecuencia: puede congelarse antes incluso del tiempo estimado de enfriamiento.",
-        freezeNeverLabel: "No se espera que congele",
+            "Tiempo estimado hasta {temp}°C, 2°C por encima del punto de congelación aproximado de esta bebida: {time} min. No es un límite seguro: compruébala con frecuencia, ya que la capa exterior se congela primero.",
         fridgeMinTimeLabel: "Tiempo hasta {temp}°C",
+        changeLanguage: "Cambiar idioma",
+        languageMenuLabel: "Idioma",
+        toggleTheme: "Cambiar tema",
+        themeMenuLabel: "Tema",
+        themeLight: "Claro",
+        themeDark: "Oscuro",
+        themeSystem: "Sistema",
+        formulaDescriptionT0: "Temperatura inicial de la bebida",
+        formulaDescriptionTime: "Tiempo transcurrido (minutos)",
+        freezingPointLabel: "se congela a ≈ {temp}°C",
+        sourceLabel: "Fuentes",
+        chartAriaLabel: "Temperatura de la bebida en {time} minutos, de {start}°C a {end}°C",
+        footnote: "Estimaciones basadas en la ley de enfriamiento de Newton; los resultados varían según el equipo.",
+        resultTitle: "Resultado",
+        settingsTitle: "Configuración",
     },
 };
 
 export const SUPPORTED_LANGUAGES: Language[] = ["pt", "en", "es"];
+
+/** Language names in their own language, for the language menu. */
+export const LANGUAGE_NAMES: Record<Language, string> = {
+    pt: "Português",
+    en: "English",
+    es: "Español",
+};
+
+export function isLanguage(value: unknown): value is Language {
+    return typeof value === "string" && SUPPORTED_LANGUAGES.includes(value as Language);
+}
 
 export const optionLabels = {
     drinkType: {
@@ -283,8 +302,8 @@ export const optionLabels = {
     },
     material: {
         glass: { en: "Glass", pt: "Vidro", es: "Vidrio" },
-        aluminum: { en: "Can (Aluminum)", pt: "Lata (Alumínio)", es: "Lata (Alumínio)" },
-        plastic: { en: "Plastic", pt: "Plástico", es: "Plastico" },
+        aluminum: { en: "Can (Aluminum)", pt: "Lata (Alumínio)", es: "Lata (Aluminio)" },
+        plastic: { en: "Plastic", pt: "Plástico", es: "Plástico" },
     },
     size: {
         "330": { en: "330ml", pt: "330ml", es: "330ml" },
