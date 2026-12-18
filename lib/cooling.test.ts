@@ -1,12 +1,16 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import {
     calculateK,
     CONTAINER_MATERIALS,
     COOLING_METHODS,
     COOLING_RATE_MODEL,
+    CONTAINER_SIZES,
     DRINK_TYPES,
     FRIDGE_MIN_MARGIN,
+    getDrinkFactor,
+    getFreezeAlertTemp,
+    getTimeToFreezeAlert,
     generateCoolingData,
     getTemperatureAtTime,
     getTimeToTarget,
@@ -114,7 +118,7 @@ test("the factors displayed in the formula reproduce the cooling rate", () => {
 
     for (const params of scenarios) {
         const displayedRate = COOLING_RATE_MODEL.referenceK * COOLING_RATE_MODEL.calibrationFactor *
-            (DRINK_TYPES[params.drinkType].kBase / DRINK_TYPES.beer.kBase) *
+            (DRINK_TYPES.beer.heatCapacity / DRINK_TYPES[params.drinkType].heatCapacity) *
             (CONTAINER_MATERIALS[params.material].mult / CONTAINER_MATERIALS.aluminum.mult) *
             Math.pow(COOLING_RATE_MODEL.referenceVolume / Number(params.size), COOLING_RATE_MODEL.volumeExponent);
         assert.ok(Math.abs(displayedRate - calculateK(params)) < 1e-12);
@@ -162,7 +166,7 @@ test("all methods reject container sizes that cannot represent a positive volume
 test("cooling data starts at the initial temperature and decreases over time", () => {
     const result = generateCoolingData(defaultParams);
 
-    assert.equal(result.data.length, 21);
+    assert.equal(result.data.length, 61);
     assert.deepEqual(result.data[0], { time: 0, temp: defaultParams.initialTemp });
     assert.ok(result.data.every((point, index, data) =>
         index === 0 || point.time > data[index - 1].time && point.temp <= data[index - 1].temp,
@@ -176,4 +180,62 @@ test("a drink whose ideal temperature is below fridge ambient has no finite esti
     assert.equal(result.idealTemp, -5);
     assert.equal(result.timeToIdeal, Infinity);
     assert.ok(result.data.every((point) => Number.isFinite(point.time) && Number.isFinite(point.temp)));
+});
+
+test("the drink changes the cooling rate by a few percent at most", () => {
+    assert.equal(getDrinkFactor("beer"), 1);
+    assert.ok(Math.abs(getDrinkFactor("wine") - 1) < 0.02);
+    // Spirits store slightly less heat per liter, so they cool slightly faster.
+    assert.ok(getDrinkFactor("spirits") > 1);
+    assert.ok(getDrinkFactor("spirits") < 1.1);
+
+    const beer = { ...defaultParams, material: "glass", size: "750" } as const;
+    const spirits = { ...beer, drinkType: "spirits" } as const;
+    assert.ok(getTimeToTarget(5, spirits) < getTimeToTarget(5, beer));
+});
+
+test("the freezing alert uses each drink's freezing point", () => {
+    assert.equal(getFreezeAlertTemp("beer"), 0);
+    assert.ok(getFreezeAlertTemp("wine") < getFreezeAlertTemp("beer"));
+    assert.ok(getFreezeAlertTemp("spirits") < COOLING_METHODS.freezer.ambientTemp);
+
+    // Beer keeps the 0°C alert in the freezer: 39 minutes for the reference can.
+    assert.equal(Math.round(getTimeToFreezeAlert(defaultParams)), 39);
+    // Spirits at 40% ABV do not freeze in a -18°C freezer.
+    assert.equal(getTimeToFreezeAlert({ ...defaultParams, drinkType: "spirits" }), Infinity);
+    // Wine reaches its alert temperature in the freezer compartment.
+    assert.ok(Number.isFinite(getTimeToFreezeAlert({ ...defaultParams, drinkType: "wine", method: "freezerCompartment" })));
+});
+
+test("a drink at 0°C in the fridge warms up and gets no freezing alert", () => {
+    const params = { ...defaultParams, method: "fridge", initialTemp: 0 } as const;
+    assert.equal(getTimeToTarget(0, params), 0);
+    assert.equal(getTimeToFreezeAlert(params), Infinity);
+});
+
+test("chart samples fall on whole minutes and match the model", () => {
+    const scenarios: CoolingParams[] = [
+        defaultParams,
+        { ...defaultParams, method: "fridge" },
+        { ...defaultParams, drinkType: "wine", material: "glass", size: "1500", method: "freezerCompartment" },
+    ];
+
+    for (const params of scenarios) {
+        const { data } = generateCoolingData(params);
+        for (const point of data) {
+            assert.ok(Number.isInteger(point.time));
+            assert.ok(Math.abs(point.temp - getTemperatureAtTime(point.time, params)) <= 0.05 + 1e-9);
+        }
+    }
+});
+
+test("every container size has a label and a positive cooling rate", async () => {
+    const { optionLabels } = await import("./i18n");
+    for (const drinkType of Object.keys(CONTAINER_SIZES) as Array<keyof typeof CONTAINER_SIZES>) {
+        for (const size of CONTAINER_SIZES[drinkType]) {
+            assert.ok(size in optionLabels.size, `missing label for ${size}`);
+            const k = calculateK({ ...defaultParams, drinkType, size });
+            assert.ok(Number.isFinite(k) && k > 0);
+        }
+    }
 });

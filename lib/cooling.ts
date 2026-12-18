@@ -1,17 +1,35 @@
 /**
  * Newton's Law of Cooling: T(t) = Ts + (T0 - Ts) * e^(-kt)
- * 
+ *
  * Ts: Ambient temperature (surrounding environment)
  * T0: Initial temperature of the drink
  * k: Cooling constant
  * t: Time elapsed
  */
 
+/**
+ * heatCapacity: approximate volumetric heat capacity in kJ/(L·K), i.e. density
+ * times specific heat. In a lumped model k = hA / (ρ·c·V), so for the same
+ * container k is inversely proportional to it.
+ *
+ * Ethanol–water mixtures do not follow a linear mix of the two liquids: their
+ * specific heat is at or slightly above water's up to roughly 30% ethanol by
+ * mass (e.g. 4.27 kJ/(kg·K) at 26.5%), so the drinks differ by a few percent
+ * only. Estimates: beer ≈ 1.01 kg/L × 4.15, wine ≈ 0.985 kg/L × 4.25,
+ * spirits at 40% ABV ≈ 0.947 kg/L × 4.2 kJ/(kg·K).
+ *
+ * freezingPoint: approximate freezing point in °C for a typical alcohol content
+ * (beer ≈ 5% ABV, wine ≈ 12% ABV, spirits ≈ 40% ABV), from the ethanol–water
+ * freezing-point table. Dissolved sugars lower it a little further.
+ */
 export const DRINK_TYPES = {
-    beer: { idealTemp: 4, kBase: 0.04 },
-    wine: { idealTemp: 10, kBase: 0.035 },
-    spirits: { idealTemp: -5, kBase: 0.03 },
+    beer: { idealTemp: 4, heatCapacity: 4.2, freezingPoint: -2 },
+    wine: { idealTemp: 10, heatCapacity: 4.2, freezingPoint: -4 },
+    spirits: { idealTemp: -5, heatCapacity: 4.0, freezingPoint: -23 },
 };
+
+/** The freezing alert fires this many degrees above the drink's freezing point. */
+export const FREEZE_ALERT_MARGIN = 2;
 
 export const CONTAINER_MATERIALS = {
     glass: { mult: 0.95 },
@@ -78,43 +96,33 @@ export const COOLING_RATE_MODEL = {
 
 // Available container sizes in milliliters
 export const CONTAINER_SIZES = {
-    beer: {
-        "330": true,
-        "350": true,
-        "473": true,
-        "500": true,
-        "750": true,
-        "1000": true,
-        "1500": true,
-        "2000": true,
-    },
-    wine: {
-        "350": true,
-        "473": true,
-        "500": true,
-        "750": true,
-        "1000": true,
-        "1500": true,
-    },
-    spirits: {
-        "350": true,
-        "500": true,
-        "750": true,
-        "1000": true,
-        "1500": true,
-    },
-};
+    beer: ["330", "350", "473", "500", "750", "1000", "1500", "2000"],
+    wine: ["350", "473", "500", "750", "1000", "1500"],
+    spirits: ["350", "500", "750", "1000", "1500"],
+} as const satisfies Record<keyof typeof DRINK_TYPES, readonly string[]>;
+
+export type DrinkType = keyof typeof DRINK_TYPES;
+export type ContainerMaterial = keyof typeof CONTAINER_MATERIALS;
+export type CoolingMethod = keyof typeof COOLING_METHODS;
 
 export interface CoolingParams {
-    drinkType: keyof typeof DRINK_TYPES;
+    drinkType: DrinkType;
     initialTemp: number;
-    material: keyof typeof CONTAINER_MATERIALS;
+    material: ContainerMaterial;
     size: string; // Size key depends on drinkType
-    method: keyof typeof COOLING_METHODS;
+    method: CoolingMethod;
 }
 
+export interface CoolingPoint {
+    time: number;
+    temp: number;
+}
+
+/** Drink factor of the cooling rate, relative to beer. */
+export const getDrinkFactor = (drinkType: DrinkType) =>
+    DRINK_TYPES.beer.heatCapacity / DRINK_TYPES[drinkType].heatCapacity;
+
 export const calculateK = (params: CoolingParams) => {
-    const baseK = DRINK_TYPES[params.drinkType].kBase;
     const material = CONTAINER_MATERIALS[params.material];
     const volume = Number(params.size);
 
@@ -123,66 +131,76 @@ export const calculateK = (params: CoolingParams) => {
     }
 
     return COOLING_RATE_MODEL.referenceK * COOLING_RATE_MODEL.calibrationFactor *
-        (baseK / DRINK_TYPES.beer.kBase) *
+        getDrinkFactor(params.drinkType) *
         (material.mult / CONTAINER_MATERIALS.aluminum.mult) *
         Math.pow(COOLING_RATE_MODEL.referenceVolume / volume, COOLING_RATE_MODEL.volumeExponent);
 };
 
-export const getTemperatureAtTime = (t: number, params: CoolingParams) => {
-    const Ts = COOLING_METHODS[params.method].ambientTemp;
-    const T0 = params.initialTemp;
-    const k = calculateK(params);
+const temperatureAt = (t: number, T0: number, Ts: number, k: number) =>
+    Ts + (T0 - Ts) * Math.exp(-k * t);
 
-    return Ts + (T0 - Ts) * Math.exp(-k * t);
-};
-
-export const getTimeToTarget = (targetTemp: number, params: CoolingParams) => {
-    const Ts = COOLING_METHODS[params.method].ambientTemp;
-    const T0 = params.initialTemp;
-    const k = calculateK(params);
-
+const timeToTarget = (targetTemp: number, T0: number, Ts: number, k: number) => {
     // No additional cooling is needed when the drink is already at or below the target.
     if (T0 <= targetTemp) return 0;
 
     // A drink above the target cannot reach a temperature at or below ambient.
     if (targetTemp <= Ts) return Infinity;
 
-    // T = Ts + (T0 - Ts)e^-kt
-    // (T - Ts) / (T0 - Ts) = e^-kt
-    // ln((T - Ts) / (T0 - Ts)) = -kt
-    // t = -ln((T - Ts) / (T0 - Ts)) / k
-
-    const time = -Math.log((targetTemp - Ts) / (T0 - Ts)) / k;
-    return Math.max(0, time);
+    // T = Ts + (T0 - Ts)e^-kt  =>  t = -ln((T - Ts) / (T0 - Ts)) / k
+    return Math.max(0, -Math.log((targetTemp - Ts) / (T0 - Ts)) / k);
 };
+
+export const getTemperatureAtTime = (t: number, params: CoolingParams) =>
+    temperatureAt(t, params.initialTemp, COOLING_METHODS[params.method].ambientTemp, calculateK(params));
+
+export const getTimeToTarget = (targetTemp: number, params: CoolingParams) =>
+    timeToTarget(targetTemp, params.initialTemp, COOLING_METHODS[params.method].ambientTemp, calculateK(params));
+
+/** Temperature at which the freezing alert fires for the selected drink. */
+export const getFreezeAlertTemp = (drinkType: DrinkType) =>
+    DRINK_TYPES[drinkType].freezingPoint + FREEZE_ALERT_MARGIN;
+
+/**
+ * Estimated minutes until the drink reaches its freezing alert temperature, or
+ * Infinity when the surrounding temperature cannot take it there. A drink that
+ * is already at or below the alert temperature only counts when it keeps
+ * cooling, not when it warms up in a fridge.
+ */
+export const getTimeToFreezeAlert = (params: CoolingParams) => {
+    const alertTemp = getFreezeAlertTemp(params.drinkType);
+    if (COOLING_METHODS[params.method].ambientTemp >= alertTemp) return Infinity;
+    return getTimeToTarget(alertTemp, params);
+};
+
+const CHART_STEPS = 60;
+const CHART_MIN_MINUTES = 60;
 
 export const generateCoolingData = (params: CoolingParams) => {
     const idealTemp = DRINK_TYPES[params.drinkType].idealTemp;
-    const timeToIdeal = getTimeToTarget(idealTemp, params);
-
+    const T0 = params.initialTemp;
+    const Ts = COOLING_METHODS[params.method].ambientTemp;
+    const k = calculateK(params);
+    const timeToIdeal = timeToTarget(idealTemp, T0, Ts, k);
     const isTimeFinite = Number.isFinite(timeToIdeal);
 
     const chartTime = isTimeFinite
         ? timeToIdeal
         : params.method === "fridge"
-            ? getTimeToTarget(COOLING_METHODS.fridge.ambientTemp + FRIDGE_MIN_MARGIN, params)
+            ? timeToTarget(Ts + FRIDGE_MIN_MARGIN, T0, Ts, k)
             : 0;
 
-    // Generate data points up to 20% past the relevant time, or at least 60 mins.
-    const maxTime = Math.max(60, chartTime * 1.2);
-    const data = [];
-    const steps = 20;
-    for (let index = 0; index <= steps; index++) {
-        const t = maxTime * index / steps;
-        data.push({
-            time: Math.round(t),
-            temp: parseFloat(getTemperatureAtTime(t, params).toFixed(1)),
-        });
+    // Cover 20% past the relevant time (at least an hour), rounded up so that
+    // every sample falls on a whole minute and the temperature matches its time.
+    const maxTime = Math.ceil(Math.max(CHART_MIN_MINUTES, chartTime * 1.2) / CHART_STEPS) * CHART_STEPS;
+    const data: CoolingPoint[] = [];
+    for (let index = 0; index <= CHART_STEPS; index++) {
+        const t = maxTime * index / CHART_STEPS;
+        data.push({ time: t, temp: Math.round(temperatureAt(t, T0, Ts, k) * 10) / 10 });
     }
 
     return {
         data,
         timeToIdeal: isTimeFinite ? Math.round(timeToIdeal) : Infinity,
-        idealTemp
+        idealTemp,
     };
 };

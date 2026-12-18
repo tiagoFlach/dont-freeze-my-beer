@@ -1,28 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Card, CardContent } from "@/components/ui/card";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import {
-  DRINK_TYPES,
-  CONTAINER_MATERIALS,
-  CONTAINER_SIZES,
-  COOLING_METHODS,
-  CoolingParams,
-} from "@/lib/cooling";
-import { optionLabels, t } from "@/lib/i18n";
-import { useLanguage } from "@/components/language-provider";
+import { memo } from "react";
 import {
   Beer,
   BottleWine,
+  ChevronDown,
   Martini,
   Package,
   Recycle,
@@ -31,14 +13,34 @@ import {
   ThermometerSnowflake,
   Wine,
 } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { useLanguage } from "@/components/language-provider";
+import {
+  CONTAINER_MATERIALS,
+  CONTAINER_SIZES,
+  COOLING_METHODS,
+  DRINK_TYPES,
+  type CoolingParams,
+  type DrinkType,
+} from "@/lib/cooling";
+import { optionLabels, t } from "@/lib/i18n";
 
-type FormState = {
-  drinkType: "beer" | "wine" | "spirits";
-  initialTemp: string;
-  material: "glass" | "aluminum" | "plastic";
-  size: string;
-  method: keyof typeof COOLING_METHODS;
-};
+const TEMP_RANGE = { min: 0, max: 40, step: 1 };
+const TEMP_TICKS = [0, 10, 20, 30, 40];
+
+const drinkIcons = { beer: Beer, wine: Wine, spirits: Martini } as const;
+const materialIcons = {
+  glass: BottleWine,
+  aluminum: Package,
+  plastic: Recycle,
+} as const;
+const methodIcons = {
+  fridge: Thermometer,
+  freezerCompartment: Snowflake,
+  freezer: ThermometerSnowflake,
+} as const;
 
 type OptionCardProps = {
   value: string;
@@ -47,262 +49,210 @@ type OptionCardProps = {
   Icon: React.ComponentType<{ className?: string }>;
 };
 
-interface CoolingFormProps {
-  onCalculate: (params: CoolingParams) => void;
-}
-
 function OptionCard({ value, label, detail, Icon }: OptionCardProps) {
   return (
-    <label className="flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-border bg-muted/30 p-3 text-center text-sm transition hover:border-primary/60 has-checked:border-primary/60 has-checked:bg-primary/10 has-focus-visible:ring-2 has-focus-visible:ring-primary/40">
+    <label className="flex min-h-11 cursor-pointer flex-col items-center gap-2 rounded-lg border border-border bg-muted/30 p-3 text-center text-sm transition-colors select-none hover:border-primary/60 has-checked:border-primary/60 has-checked:bg-primary/10 has-focus-visible:ring-2 has-focus-visible:ring-primary/40">
       <RadioGroupItem value={value} className="sr-only" />
-      <Icon className="h-5 w-5 text-primary" aria-hidden="true" />
+      <Icon className="size-5 text-primary" aria-hidden="true" />
       <span className="text-xs text-muted-foreground">
         {label}
-        {detail && <span className="block font-medium text-foreground">{detail}</span>}
+        {detail && (
+          <span className="block font-medium text-foreground">{detail}</span>
+        )}
       </span>
     </label>
   );
 }
 
-export function CoolingForm({ onCalculate }: CoolingFormProps) {
+interface CoolingFormProps {
+  params: CoolingParams;
+  onChange: React.Dispatch<React.SetStateAction<CoolingParams>>;
+}
+
+export const CoolingForm = memo(function CoolingForm({
+  params,
+  onChange,
+}: CoolingFormProps) {
   const { language } = useLanguage();
-  const [formState, setFormState] = useState<FormState>({
-    drinkType: "beer",
-    initialTemp: "25",
-    material: "aluminum",
-    size: "350",
-    method: "freezer",
-  });
+  const sizes: readonly string[] = CONTAINER_SIZES[params.drinkType];
+  const fill =
+    ((params.initialTemp - TEMP_RANGE.min) / (TEMP_RANGE.max - TEMP_RANGE.min)) *
+    100;
 
-  const parsedInitialTemp = Number(formState.initialTemp);
-  const isValid =
-    Number.isFinite(parsedInitialTemp) &&
-    parsedInitialTemp >= 0 &&
-    parsedInitialTemp <= 40;
+  const update = <K extends keyof CoolingParams>(
+    key: K,
+    value: CoolingParams[K],
+  ) => onChange((prev) => ({ ...prev, [key]: value }));
 
-  const sliderValue = Number.isFinite(parsedInitialTemp)
-    ? parsedInitialTemp
-    : 0;
-
-  const drinkIcons = {
-    beer: Beer,
-    wine: Wine,
-    spirits: Martini,
-  } as const;
-
-  const materialIcons = {
-    glass: BottleWine,
-    aluminum: Package,
-    plastic: Recycle,
-  } as const;
-
-  const methodIcons = {
-    fridge: Thermometer,
-    freezer: ThermometerSnowflake,
-    freezerCompartment: Snowflake,
-  } as const;
-
-  useEffect(() => {
-    if (isValid) {
-      onCalculate({
-        drinkType: formState.drinkType,
-        initialTemp: parsedInitialTemp,
-        material: formState.material,
-        size: formState.size,
-        method: formState.method,
-      });
-    }
-  }, [
-    formState.drinkType,
-    formState.material,
-    formState.method,
-    formState.size,
-    parsedInitialTemp,
-    onCalculate,
-    isValid,
-  ]);
-
-  // Reset size when drink type changes
-  useEffect(() => {
-    const availableSizes = Object.keys(CONTAINER_SIZES[formState.drinkType]);
-    // If current size is not valid for new drink type, select the first available one
-    if (!availableSizes.includes(formState.size)) {
-      setFormState((prev) => ({ ...prev, size: availableSizes[0] }));
-    }
-  }, [formState.drinkType, formState.size]);
+  // Picking a drink keeps the size when it exists for that drink, otherwise
+  // takes its first size, in the same update.
+  const changeDrink = (drinkType: DrinkType) =>
+    onChange((prev) => {
+      const available: readonly string[] = CONTAINER_SIZES[drinkType];
+      return {
+        ...prev,
+        drinkType,
+        size: available.includes(prev.size) ? prev.size : available[0],
+      };
+    });
 
   return (
     <Card>
+      <CardHeader>
+        <CardTitle className="text-xl">{t(language, "settingsTitle")}</CardTitle>
+      </CardHeader>
       <CardContent>
-        <form
-          className="space-y-6"
-          onSubmit={(event) => event.preventDefault()}
-        >
-          <div className="grid grid-cols-1 gap-5 md:gap-6">
-            <div className="space-y-2">
-              <FieldLabel>{t(language, "formDrinkTypeLabel")}</FieldLabel>
-              <RadioGroup
-                className="grid grid-cols-3 gap-2"
-                aria-label={t(language, "formDrinkTypeLabel")}
-                value={formState.drinkType}
-                onValueChange={(value) =>
-                  setFormState((prev) => ({
-                    ...prev,
-                    drinkType: value as FormState["drinkType"],
-                  }))
-                }
+        <form className="grid gap-6" onSubmit={(event) => event.preventDefault()}>
+          <fieldset className="space-y-2">
+            <legend className="mb-2 text-sm leading-none font-medium">
+              {t(language, "formDrinkTypeLabel")}
+            </legend>
+            <RadioGroup
+              className="grid grid-cols-3 gap-2"
+              value={params.drinkType}
+              onValueChange={(value) => changeDrink(value as DrinkType)}
+            >
+              {(Object.keys(DRINK_TYPES) as DrinkType[]).map((key) => (
+                <OptionCard
+                  key={key}
+                  value={key}
+                  Icon={drinkIcons[key]}
+                  label={optionLabels.drinkType[key][language]}
+                />
+              ))}
+            </RadioGroup>
+          </fieldset>
+
+          <Field>
+            <div className="flex items-center justify-between">
+              <FieldLabel htmlFor="initialTemp">
+                {t(language, "formInitialTempLabel")}
+              </FieldLabel>
+              <output
+                htmlFor="initialTemp"
+                className="text-sm font-medium text-foreground tabular-nums"
               >
-                {Object.entries(DRINK_TYPES).map(([key]) => {
-                  const Icon = drinkIcons[key as keyof typeof drinkIcons];
-
-                  return (
-                    <OptionCard
-                      key={key}
-                      value={key}
-                      Icon={Icon}
-                      label={
-                        optionLabels.drinkType[
-                          key as keyof typeof optionLabels.drinkType
-                        ][language]
-                      }
-                    />
-                  );
-                })}
-              </RadioGroup>
+                {params.initialTemp}°C
+              </output>
             </div>
-
-            <Field>
-              <div className="flex items-center justify-between">
-                <FieldLabel htmlFor="initialTemp">
-                  {t(language, "formInitialTempLabel")}
-                </FieldLabel>
-                <span className="text-sm text-muted-foreground">
-                  {sliderValue}°C
-                </span>
-              </div>
+            <div className="space-y-1">
               <input
                 id="initialTemp"
                 type="range"
-                min={0}
-                max={40}
-                step={1}
-                value={sliderValue}
+                min={TEMP_RANGE.min}
+                max={TEMP_RANGE.max}
+                step={TEMP_RANGE.step}
+                value={params.initialTemp}
                 onChange={(event) =>
-                  setFormState((prev) => ({
-                    ...prev,
-                    initialTemp: event.target.value,
-                  }))
+                  update("initialTemp", Number(event.target.value))
                 }
-                className="w-full accent-primary"
+                className="range-slider"
+                style={{ "--range-fill": `${fill}%` } as React.CSSProperties}
               />
-            </Field>
-
-            <div className="space-y-2">
-              <FieldLabel htmlFor="size">
-                {t(language, "formSizeLabel")}
-              </FieldLabel>
-              <Select
-                onValueChange={(value) =>
-                  setFormState((prev) => ({ ...prev, size: value }))
-                }
-                value={formState.size}
+              <div
+                className="relative mx-3.5 h-4 text-xs text-muted-foreground tabular-nums"
+                aria-hidden="true"
               >
-                <div>
-                  <SelectTrigger id="size" className="w-full">
-                    <SelectValue
-                      placeholder={t(language, "formSizePlaceholder")}
-                    />
-                  </SelectTrigger>
-                </div>
-                <SelectContent>
-                  {Object.entries(
-                    CONTAINER_SIZES[
-                      formState.drinkType as keyof typeof CONTAINER_SIZES
-                    ] || {},
-                  ).map(([key]) => (
-                    <SelectItem key={key} value={key}>
-                      {(optionLabels.size as any)[key]?.[language] || key}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                {TEMP_TICKS.map((tick) => (
+                  <span
+                    key={tick}
+                    className="absolute -translate-x-1/2"
+                    style={{
+                      left: `${((tick - TEMP_RANGE.min) / (TEMP_RANGE.max - TEMP_RANGE.min)) * 100}%`,
+                    }}
+                  >
+                    {tick}
+                  </span>
+                ))}
+              </div>
             </div>
+          </Field>
 
-            <div className="space-y-2">
-              <FieldLabel>{t(language, "formMaterialLabel")}</FieldLabel>
-              <RadioGroup
-                className="grid grid-cols-3 gap-2"
-                aria-label={t(language, "formMaterialLabel")}
-                value={formState.material}
-                onValueChange={(value) =>
-                  setFormState((prev) => ({
-                    ...prev,
-                    material: value as FormState["material"],
-                  }))
-                }
+          <Field>
+            <FieldLabel htmlFor="size">{t(language, "formSizeLabel")}</FieldLabel>
+            {/* A native select opens the iOS picker wheel and needs no JavaScript. */}
+            <div className="relative">
+              <select
+                id="size"
+                value={params.size}
+                onChange={(event) => update("size", event.target.value)}
+                className="h-11 w-full cursor-pointer appearance-none rounded-md border border-input bg-transparent pr-10 pl-3 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
               >
-                {Object.entries(CONTAINER_MATERIALS).map(([key]) => {
-                  const Icon = materialIcons[key as keyof typeof materialIcons];
-
-                  return (
-                    <OptionCard
-                      key={key}
-                      value={key}
-                      Icon={Icon}
-                      label={
-                        optionLabels.material[
-                          key as keyof typeof optionLabels.material
-                        ][language]
-                      }
-                    />
-                  );
-                })}
-              </RadioGroup>
+                {sizes.map((key) => (
+                  <option key={key} value={key}>
+                    {optionLabels.size[key as keyof typeof optionLabels.size]?.[
+                      language
+                    ] ?? `${key} ml`}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
             </div>
+          </Field>
 
-            <div className="space-y-2">
-              <FieldLabel>{t(language, "formMethodLabel")}</FieldLabel>
-              <RadioGroup
-                className="grid grid-cols-3 gap-2"
-                aria-label={t(language, "formMethodLabel")}
-                aria-describedby="method-temperature-help"
-                value={formState.method}
-                onValueChange={(value) =>
-                  setFormState((prev) => ({
-                    ...prev,
-                    method: value as FormState["method"],
-                  }))
-                }
-              >
-                {Object.entries(COOLING_METHODS).map(([key, { ambientTemp }]) => {
-                  const Icon = methodIcons[key as keyof typeof methodIcons];
+          <fieldset className="space-y-2">
+            <legend className="mb-2 text-sm leading-none font-medium">
+              {t(language, "formMaterialLabel")}
+            </legend>
+            <RadioGroup
+              className="grid grid-cols-3 gap-2"
+              value={params.material}
+              onValueChange={(value) =>
+                update("material", value as CoolingParams["material"])
+              }
+            >
+              {(
+                Object.keys(CONTAINER_MATERIALS) as CoolingParams["material"][]
+              ).map((key) => (
+                <OptionCard
+                  key={key}
+                  value={key}
+                  Icon={materialIcons[key]}
+                  label={optionLabels.material[key][language]}
+                />
+              ))}
+            </RadioGroup>
+          </fieldset>
 
-                  return (
-                    <OptionCard
-                      key={key}
-                      value={key}
-                      Icon={Icon}
-                      detail={`${ambientTemp}°C`}
-                      label={
-                        optionLabels.method[
-                          key as keyof typeof optionLabels.method
-                        ][language]
-                      }
-                    />
-                  );
-                })}
-              </RadioGroup>
-              <FieldDescription
-                id="method-temperature-help"
-                className="text-xs text-muted-foreground"
-              >
-                <strong>{t(language, "formMethodTempNote")}</strong>{" "}
-                {t(language, "formMethodTempHelp")}
-              </FieldDescription>
-            </div>
-          </div>
+          <fieldset className="space-y-2" aria-describedby="method-temperature-help">
+            <legend className="mb-2 text-sm leading-none font-medium">
+              {t(language, "formMethodLabel")}
+            </legend>
+            <RadioGroup
+              className="grid grid-cols-3 gap-2"
+              value={params.method}
+              onValueChange={(value) =>
+                update("method", value as CoolingParams["method"])
+              }
+            >
+              {(
+                Object.entries(COOLING_METHODS) as [
+                  CoolingParams["method"],
+                  { ambientTemp: number },
+                ][]
+              ).map(([key, { ambientTemp }]) => (
+                <OptionCard
+                  key={key}
+                  value={key}
+                  Icon={methodIcons[key]}
+                  detail={`${ambientTemp}°C`}
+                  label={optionLabels.method[key][language]}
+                />
+              ))}
+            </RadioGroup>
+            <FieldDescription
+              id="method-temperature-help"
+              className="text-xs text-muted-foreground"
+            >
+              <strong>{t(language, "formMethodTempNote")}</strong>{" "}
+              {t(language, "formMethodTempHelp")}
+            </FieldDescription>
+          </fieldset>
         </form>
       </CardContent>
     </Card>
   );
-}
+});

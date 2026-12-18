@@ -1,38 +1,26 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useMemo } from "react";
 import type { ReactNode } from "react";
 import type { Language } from "@/lib/i18n";
 
 type LanguageContextValue = {
   language: Language;
-  setLanguage: (language: Language) => void;
 };
 
 const LanguageContext = createContext<LanguageContextValue | undefined>(
   undefined,
 );
 
-type LanguageProviderProps = {
-  children: ReactNode;
-  defaultLanguage?: Language;
-};
-
+/** The language comes from the route (/pt, /en, /es), so there is no client state. */
 export function LanguageProvider({
   children,
-  defaultLanguage = "pt",
-}: LanguageProviderProps) {
-  const [language, setLanguage] = useState<Language>(defaultLanguage);
-
-  useEffect(() => {
-    setLanguage(defaultLanguage);
-  }, [defaultLanguage]);
-
-  useEffect(() => {
-    document.documentElement.lang = language;
-  }, [language]);
-
-  const value = useMemo(() => ({ language, setLanguage }), [language]);
+  language,
+}: {
+  children: ReactNode;
+  language: Language;
+}) {
+  const value = useMemo(() => ({ language }), [language]);
 
   return (
     <LanguageContext.Provider value={value}>

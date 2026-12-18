@@ -6,8 +6,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -121,12 +120,106 @@
   }
 }
 
-@keyframes snowflake-color {
-  0%,
-  100% {
-    color: #60a5fa;
+/* Notched iPhones in landscape: keep content clear of the rounded corners
+   and the sensor housing (needs viewport-fit=cover, set in the layout). */
+@utility safe-x {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+@utility safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@layer base {
+  html {
+    /* Stop iOS from enlarging text after rotating to landscape. */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
-  50% {
-    color: #ffffff;
+
+  body {
+    /* Avoid the grey flash iOS draws over tapped elements; focus and active
+       states are styled instead. */
+    -webkit-tap-highlight-color: transparent;
   }
+
+  button,
+  a,
+  label,
+  input,
+  select {
+    /* Remove the 300 ms double-tap-to-zoom wait on taps. */
+    touch-action: manipulation;
+  }
+}
+
+/*
+ * Range slider with the same look in Safari, Chrome and Firefox. Safari on iOS
+ * ignores accent-color and draws a thin, hard-to-grab thumb, so the track and
+ * a 28 px thumb (a comfortable touch target) are drawn here.
+ */
+.range-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+  --range-fill: 50%;
+}
+
+.range-slider:focus {
+  outline: none;
+}
+
+.range-slider::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to right,
+    var(--primary) var(--range-fill),
+    var(--muted) var(--range-fill)
+  );
+}
+
+.range-slider::-moz-range-track {
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--muted);
+}
+
+.range-slider::-moz-range-progress {
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--primary);
+}
+
+.range-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  margin-top: -10px;
+  border-radius: 9999px;
+  border: 2px solid var(--primary);
+  background: var(--background);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+}
+
+.range-slider::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  border: 2px solid var(--primary);
+  background: var(--background);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+}
+
+.range-slider:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--ring) 50%, transparent);
+}
+
+.range-slider:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--ring) 50%, transparent);
 }

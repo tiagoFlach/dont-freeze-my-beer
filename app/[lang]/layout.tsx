@@ -1,20 +1,15 @@
 import Navbar from "../components/navbar";
 import { LanguageProvider } from "@/components/language-provider";
 import { ThemeProvider } from "@/components/theme-provider";
-import { SUPPORTED_LANGUAGES, t, type Language } from "@/lib/i18n";
-import { getSiteUrl } from "@/lib/site";
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import { redirect } from "next/navigation";
+import { isLanguage, SUPPORTED_LANGUAGES, t, type Language } from "@/lib/i18n";
+import { getPageUrl, getSiteUrl } from "@/lib/site";
+import type { Metadata, Viewport } from "next";
+import { Inter } from "next/font/google";
+import { notFound } from "next/navigation";
 import "../globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
 });
 
@@ -29,41 +24,51 @@ type LayoutProps = {
   params: Promise<{ lang: string }>;
 };
 
+// Only the generated languages exist in the static export.
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return SUPPORTED_LANGUAGES.map((lang) => ({ lang }));
 }
 
-type MetadataProps = {
-  params: Promise<{ lang: string }>;
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  // Lets the page use the whole screen of notched iPhones; the header and
+  // content add the safe-area insets themselves.
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b1220" },
+  ],
 };
 
 export async function generateMetadata({
   params,
-}: MetadataProps): Promise<Metadata> {
+}: Pick<LayoutProps, "params">): Promise<Metadata> {
   const { lang } = await params;
-  const language = SUPPORTED_LANGUAGES.includes(lang as Language)
-    ? (lang as Language)
-    : "pt";
-  const baseUrl = getSiteUrl();
-  const canonical = new URL(`/${language}`, baseUrl).toString();
+  const language = isLanguage(lang) ? lang : "pt";
+  const canonical = getPageUrl(language);
 
   return {
-    metadataBase: baseUrl,
-    title: `${t(language, "metaTitle")} | Don't Freeze My Beer`,
+    metadataBase: getSiteUrl(),
+    title: t(language, "metaTitle"),
     description: t(language, "metaDescription"),
     applicationName: "Don't Freeze My Beer",
-    creator: "Don't Freeze My Beer",
-    publisher: "Don't Freeze My Beer",
+    authors: {
+      name: "Tiago Lucas Flach",
+      url: "https://github.com/tiagoFlach",
+    },
     category: "Food & Drink",
     robots: { index: true, follow: true },
     keywords: t(language, "metaKeywords").split(", "),
+    formatDetection: { telephone: false },
+    appleWebApp: { title: "Don't Freeze", statusBarStyle: "default" },
     alternates: {
       canonical,
-      languages: {
-        pt: new URL("/pt", baseUrl).toString(),
-        en: new URL("/en", baseUrl).toString(),
-        es: new URL("/es", baseUrl).toString(),
-      },
+      languages: Object.fromEntries(
+        SUPPORTED_LANGUAGES.map((code) => [code, getPageUrl(code)]),
+      ),
     },
     openGraph: {
       type: "website",
@@ -86,26 +91,24 @@ export default async function LanguageLayout({
   params,
 }: LayoutProps) {
   const { lang } = await params;
-  const language = SUPPORTED_LANGUAGES.includes(lang as Language)
-    ? (lang as Language)
-    : null;
-
-  if (!language) {
-    redirect("/pt");
-  }
+  if (!isLanguage(lang)) notFound();
 
   return (
-    <html lang={language} suppressHydrationWarning>
-      <body className={`${geistSans.variable} ${geistMono.variable}`}>
+    <html lang={lang} suppressHydrationWarning>
+      <body className={`${inter.variable} font-sans antialiased`}>
         <ThemeProvider
           attribute="class"
-          defaultTheme="dark"
+          defaultTheme="system"
           enableSystem
           disableTransitionOnChange
         >
-          <LanguageProvider defaultLanguage={language}>
+          <LanguageProvider language={lang}>
             <Navbar />
-            {children}
+            <div className="safe-x safe-bottom">
+              <div className="mx-auto mb-16 max-w-5xl px-3 sm:px-4">
+                <main>{children}</main>
+              </div>
+            </div>
           </LanguageProvider>
         </ThemeProvider>
       </body>
