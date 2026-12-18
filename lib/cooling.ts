@@ -10,17 +10,22 @@
 /**
  * heatCapacity: approximate volumetric heat capacity in kJ/(L·K), i.e. density
  * times specific heat. In a lumped model k = hA / (ρ·c·V), so for the same
- * container k is inversely proportional to it: drinks with more alcohol store
- * less heat per liter and cool slightly faster, not slower.
+ * container k is inversely proportional to it.
+ *
+ * Ethanol–water mixtures do not follow a linear mix of the two liquids: their
+ * specific heat is at or slightly above water's up to roughly 30% ethanol by
+ * mass (e.g. 4.27 kJ/(kg·K) at 26.5%), so the drinks differ by a few percent
+ * only. Estimates: beer ≈ 1.01 kg/L × 4.15, wine ≈ 0.985 kg/L × 4.25,
+ * spirits at 40% ABV ≈ 0.947 kg/L × 4.2 kJ/(kg·K).
  *
  * freezingPoint: approximate freezing point in °C for a typical alcohol content
  * (beer ≈ 5% ABV, wine ≈ 12% ABV, spirits ≈ 40% ABV), from the ethanol–water
  * freezing-point table. Dissolved sugars lower it a little further.
  */
 export const DRINK_TYPES = {
-    beer: { idealTemp: 4, heatCapacity: 4.1, freezingPoint: -2 },
-    wine: { idealTemp: 10, heatCapacity: 4.0, freezingPoint: -5 },
-    spirits: { idealTemp: -5, heatCapacity: 3.55, freezingPoint: -23 },
+    beer: { idealTemp: 4, heatCapacity: 4.2, freezingPoint: -2 },
+    wine: { idealTemp: 10, heatCapacity: 4.2, freezingPoint: -4 },
+    spirits: { idealTemp: -5, heatCapacity: 4.0, freezingPoint: -23 },
 };
 
 /** The freezing alert fires this many degrees above the drink's freezing point. */

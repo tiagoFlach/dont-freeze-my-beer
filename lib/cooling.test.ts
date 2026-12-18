@@ -182,12 +182,12 @@ test("a drink whose ideal temperature is below fridge ambient has no finite esti
     assert.ok(result.data.every((point) => Number.isFinite(point.time) && Number.isFinite(point.temp)));
 });
 
-test("drinks with more alcohol store less heat per liter and cool slightly faster", () => {
+test("the drink changes the cooling rate by a few percent at most", () => {
     assert.equal(getDrinkFactor("beer"), 1);
-    assert.ok(getDrinkFactor("wine") > 1);
-    assert.ok(getDrinkFactor("spirits") > getDrinkFactor("wine"));
-    // Heat capacity changes the rate by tens of percent at most, not by multiples.
-    assert.ok(getDrinkFactor("spirits") < 1.25);
+    assert.ok(Math.abs(getDrinkFactor("wine") - 1) < 0.02);
+    // Spirits store slightly less heat per liter, so they cool slightly faster.
+    assert.ok(getDrinkFactor("spirits") > 1);
+    assert.ok(getDrinkFactor("spirits") < 1.1);
 
     const beer = { ...defaultParams, material: "glass", size: "750" } as const;
     const spirits = { ...beer, drinkType: "spirits" } as const;
