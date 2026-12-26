@@ -1,5 +1,6 @@
 import { Snowflake } from "lucide-react";
 import { Calculator } from "@/components/Calculator";
+import { ChillGuide } from "@/components/ChillGuide";
 import { FormulaCard } from "@/components/FormulaCard";
 import { isLanguage, t } from "@/lib/i18n";
 import { notFound } from "next/navigation";
@@ -32,6 +33,8 @@ export default async function Home({ params }: PageProps) {
       </section>
 
       <Calculator />
+
+      <ChillGuide language={lang} />
 
       <FormulaCard language={lang} />
     </div>

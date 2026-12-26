@@ -66,14 +66,14 @@ export type TranslationKey =
 const translations: Record<Language, Record<TranslationKey, string>> = {
     en: {
         appName: "Don't Freeze My Beer",
-        metaTitle: "Don't Freeze My Beer | Perfect chill time calculator",
+        metaTitle: "How long to chill beer in the freezer? | Don't Freeze My Beer",
         metaDescription:
-            "Estimate the time for your drink to reach the ideal temperature with a simplified cooling model.",
+            "See how long beer, wine or spirits take to chill in the freezer or fridge, by container size, and when to take them out before they freeze.",
         metaKeywords:
             "beer cooling calculator, drink temperature, chill time, ideal temperature, Newton cooling, freezer time",
-        heroTitle: "Don't Freeze Your Beer",
+        heroTitle: "How long to chill beer in the freezer?",
         heroSubtitle:
-            "Estimate the time for your drink to reach the ideal temperature using a simplified cooling model.",
+            "Don't freeze your beer: estimate the time for your drink to reach the ideal temperature in the freezer or fridge.",
         estimatedTime: "Estimated Time",
         targetTemp: "Target Temperature",
         waitingParams: "Waiting for parameters to calculate...",
@@ -137,14 +137,14 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     },
     pt: {
         appName: "Don't Freeze My Beer",
-        metaTitle: "Don't Freeze My Beer | Calculadora do tempo ideal de gelar",
+        metaTitle: "Quanto tempo para gelar cerveja no freezer? | Don't Freeze My Beer",
         metaDescription:
-            "Estime o tempo para sua bebida chegar à temperatura ideal com um modelo simplificado de resfriamento.",
+            "Veja quanto tempo cerveja, vinho ou destilado leva para gelar no freezer ou na geladeira, por tamanho, e quando tirar antes de congelar.",
         metaKeywords:
             "tempo para gelar cerveja, temperatura da bebida, calculadora de resfriamento, temperatura ideal, lei de Newton",
-        heroTitle: "Não Congele Sua Cerveja",
+        heroTitle: "Quanto tempo para gelar cerveja no freezer?",
         heroSubtitle:
-            "Estime o tempo para sua bebida chegar à temperatura ideal usando um modelo simplificado de resfriamento.",
+            "Não congele sua cerveja: estime o tempo para a bebida chegar à temperatura ideal no freezer ou na geladeira.",
         estimatedTime: "Tempo Estimado",
         targetTemp: "Temperatura Alvo",
         waitingParams: "Aguardando parâmetros para calcular...",
@@ -209,14 +209,14 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     },
     es: {
         appName: "Don't Freeze My Beer",
-        metaTitle: "Don't Freeze My Beer | Calculadora de enfriamiento ideal",
+        metaTitle: "¿Cuánto tarda en enfriarse una cerveza? | Don't Freeze My Beer",
         metaDescription:
-            "Estima el tiempo para que tu bebida alcance la temperatura ideal con un modelo simplificado de enfriamiento.",
+            "Calcula cuánto tarda en enfriarse una cerveza, un vino o un destilado en el congelador o la nevera, y cuándo sacarlo antes de que se congele.",
         metaKeywords:
             "tiempo para enfriar cerveza, temperatura de bebida, calculadora de enfriamiento, temperatura ideal, ley de Newton",
-        heroTitle: "No Congeles Tu Cerveza",
+        heroTitle: "¿Cuánto tarda en enfriarse una cerveza en el congelador?",
         heroSubtitle:
-            "Estima el tiempo para que tu bebida alcance la temperatura ideal usando un modelo simplificado de enfriamiento.",
+            "No congeles tu cerveza: estima el tiempo para que tu bebida alcance la temperatura ideal en el congelador o la nevera.",
         estimatedTime: "Tiempo Estimado",
         targetTemp: "Temperatura Objetivo",
         waitingParams: "Esperando parámetros para calcular...",
