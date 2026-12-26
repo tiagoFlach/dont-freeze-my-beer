@@ -75,3 +75,5 @@ O alerta de congelamento usa uma temperatura 2°C acima do ponto de congelamento
 - `npm run lint` verifica o código com o ESLint.
 - `npm run typecheck` verifica os tipos.
 - `npm test` executa os testes do modelo de resfriamento com o Vitest.
+- `npm run test:seo` confere, no site gerado em `out/`, o que os buscadores leem: indexação, canonical, hreflang, títulos, textos, links e sitemap. Rode `npm run build` antes, com `PAGES_BASE_PATH=/dont-freeze-my-beer`.
+- `node scripts/check-live.mjs <endereço>` confere as páginas publicadas. O workflow de deploy roda isso depois de publicar.

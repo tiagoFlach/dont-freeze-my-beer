@@ -79,6 +79,10 @@ jobs:
           PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
           # Absolute URLs for the canonical links, robots.txt and sitemap.xml
           NEXT_PUBLIC_SITE_URL: ${{ steps.pages.outputs.base_url }}
+      - name: Search engine checks
+        run: ${{ steps.detect-package-manager.outputs.manager }} run test:seo
+        env:
+          NEXT_PUBLIC_SITE_URL: ${{ steps.pages.outputs.base_url }}
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
@@ -91,7 +95,19 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     needs: build
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  # Reads the published pages as a crawler would
+  check-live:
+    runs-on: ubuntu-latest
+    needs: deploy
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Check the published site
+        run: node scripts/check-live.mjs "${{ needs.deploy.outputs.page_url }}"

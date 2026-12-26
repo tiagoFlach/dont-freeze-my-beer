@@ -1,3 +1,5 @@
+import { SUPPORTED_LANGUAGES } from "./i18n";
+
 const DEFAULT_SITE_URL = "https://tiagoflach.github.io/dont-freeze-my-beer";
 
 function normalizeUrl(value?: string) {
@@ -26,6 +28,18 @@ export function getSiteUrl() {
 export function getPageUrl(path: string) {
     const base = getSiteUrl().toString().replace(/\/+$/, "");
     const page = path.replace(/^\/+/, "");
+    if (!page) return `${base}/`;
     const isFile = /\.[a-z0-9]+$/i.test(page);
     return `${base}/${page}${isFile || page.endsWith("/") ? "" : "/"}`;
+}
+
+/**
+ * hreflang links shared by every page. The root address, which redirects to
+ * the visitor's language, is the default for the other languages.
+ */
+export function getLanguageAlternates(): Record<string, string> {
+    return {
+        ...Object.fromEntries(SUPPORTED_LANGUAGES.map((lang) => [lang, getPageUrl(lang)])),
+        "x-default": getPageUrl(""),
+    };
 }

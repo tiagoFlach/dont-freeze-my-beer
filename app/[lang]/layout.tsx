@@ -2,7 +2,7 @@ import Navbar from "../components/navbar";
 import { LanguageProvider } from "@/components/language-provider";
 import { ThemeProvider } from "@/components/theme-provider";
 import { isLanguage, SUPPORTED_LANGUAGES, t, type Language } from "@/lib/i18n";
-import { getPageUrl, getSiteUrl } from "@/lib/site";
+import { getLanguageAlternates, getPageUrl, getSiteUrl } from "@/lib/site";
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { notFound } from "next/navigation";
@@ -66,9 +66,7 @@ export async function generateMetadata({
     appleWebApp: { title: "Don't Freeze", statusBarStyle: "default" },
     alternates: {
       canonical,
-      languages: Object.fromEntries(
-        SUPPORTED_LANGUAGES.map((code) => [code, getPageUrl(code)]),
-      ),
+      languages: getLanguageAlternates(),
     },
     openGraph: {
       type: "website",

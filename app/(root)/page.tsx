@@ -1,4 +1,4 @@
-import { SUPPORTED_LANGUAGES } from "@/lib/i18n";
+import { LANGUAGE_NAMES, SUPPORTED_LANGUAGES } from "@/lib/i18n";
 
 const basePath = process.env.PAGES_BASE_PATH || "";
 const fallback = `${basePath}/pt/`;
@@ -14,9 +14,18 @@ export default function Page() {
       <noscript>
         <meta httpEquiv="refresh" content={`0; url=${fallback}`} />
       </noscript>
-      <p style={{ fontFamily: "system-ui, sans-serif", padding: "1rem" }}>
-        <a href={fallback}>Don&apos;t Freeze My Beer</a>
-      </p>
+      <main style={{ fontFamily: "system-ui, sans-serif", padding: "1rem" }}>
+        <h1>Don&apos;t Freeze My Beer</h1>
+        <ul>
+          {SUPPORTED_LANGUAGES.map((lang) => (
+            <li key={lang}>
+              <a href={`${basePath}/${lang}/`} hrefLang={lang}>
+                {LANGUAGE_NAMES[lang]}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </main>
     </>
   );
 }
