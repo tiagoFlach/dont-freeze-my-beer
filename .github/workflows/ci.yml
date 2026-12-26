@@ -29,3 +29,8 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+        env:
+          # Same base path as the published site, so links are checked as served
+          PAGES_BASE_PATH: /dont-freeze-my-beer
+      - name: Search engine checks
+        run: npm run test:seo
